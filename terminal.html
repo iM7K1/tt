@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restricted Shell</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>labUrlBar('/terminal');</script>
+
+  <div class="page">
+    <h1>Restricted Shell</h1>
+    <p class="sub-t">Training workstation &middot; user <span class="mono">student</span></p>
+
+    <div class="term" id="term">Restricted shell ready. Type help to list the commands you may run.
+</div>
+    <div class="termline">
+      <span>student@ctf:~$</span>
+      <input type="text" id="cmd" class="mono" autocomplete="off" autocapitalize="off"
+             spellcheck="false" aria-label="command">
+    </div>
+
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+<script>
+(function () {
+  var term = document.getElementById('term'), input = document.getElementById('cmd'), hist = [], hi = 0;
+
+  var FS = {
+    'notes.txt': 'Reminder: rotate the lab credentials this week.\nDo not store evidence files in the home directory.',
+    '.secret': labDecode('Ki0jKxoqJSUmKS89OCQwISgsLS09WiBVWyNSEQ==')
+  };
+
+  function run(cmd) {
+    var c = cmd.trim();
+    if (c === '') { return null; }
+    if (c === 'help') {
+      return 'Available commands:\n  help              this message\n  pwd               print working directory\n' +
+             '  ls [-a|-la]       list directory contents\n  cat <file>        print a file\n' +
+             '  whoami            print current user\n  clear             clear the screen';
+    }
+    if (c === 'pwd') { return '/home/student'; }
+    if (c === 'whoami') { return 'student'; }
+    if (c === 'ls') { return 'notes.txt'; }
+    if (/^ls\s+-(a|la|al|lah?)$/.test(c)) {
+      return 'total 16\n' +
+        'drwxr-xr-x  2 student student  4096 Mar  4 09:12 .\n' +
+        'drwxr-xr-x 12 root    root     4096 Mar  1 08:00 ..\n' +
+        '-rw-------  1 student student    31 Mar  4 09:12 .secret\n' +
+        '-rw-r--r--  1 student student   102 Mar  2 14:40 notes.txt';
+    }
+    if (/^ls\s+-l$/.test(c)) {
+      return 'total 8\n-rw-r--r--  1 student student   102 Mar  2 14:40 notes.txt';
+    }
+    var m = c.match(/^cat\s+(\S+)$/);
+    if (m) {
+      return Object.prototype.hasOwnProperty.call(FS, m[1])
+        ? FS[m[1]]
+        : 'cat: ' + m[1] + ': No such file or directory';
+    }
+    if (c === 'clear') { term.textContent = ''; return null; }
+    if (/^(rm|sudo|chmod|curl|wget|nc)\b/.test(c)) { return 'sh: ' + c.split(' ')[0] + ': operation not permitted'; }
+    return 'sh: command not found: ' + c.split(' ')[0];
+  }
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp') { if (hi > 0) { input.value = hist[--hi]; } e.preventDefault(); return; }
+    if (e.key === 'ArrowDown') { hi = Math.min(hi + 1, hist.length); input.value = hist[hi] || ''; e.preventDefault(); return; }
+    if (e.key !== 'Enter') { return; }
+    var cmd = input.value; input.value = '';
+    if (cmd.trim()) { hist.push(cmd); hi = hist.length; }
+    var out = run(cmd);
+    if (cmd.trim() === 'clear') { return; }
+    term.textContent += 'student@ctf:~$ ' + cmd + '\n' + (out === null ? '' : out + '\n');
+    term.scrollTop = term.scrollHeight;
+  });
+  input.focus();
+})();
+</script>
+</body>
+</html>

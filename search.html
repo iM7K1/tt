@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Search</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+<script>
+/* Lab instrumentation: notice when injected script actually runs in this document. */
+var xssFired = false;
+var nativeAlert = window.alert;
+window.alert = function (v) {
+  xssFired = true;
+  try { nativeAlert.call(window, v); } catch (e) {}
+  reveal();
+};
+function reveal() {
+  var el = document.getElementById('flag');
+  if (!el) { return; }
+  el.style.display = 'block';
+  el.textContent = 'Script executed in the page context. ' +
+    labDecode('Ki0jKxo6PzI9PiQkICQhOCQmM1kgX1AmWhw=');
+}
+</script>
+</head>
+<body>
+<div class="app">
+  <script>labUrlBar('/search?q=' + labEscape(labParam('q', '')));</script>
+
+  <div class="page">
+    <h1>Course Search</h1>
+    <p class="sub-t">Results are written straight into the page, with no output encoding.</p>
+
+    <form method="get" action="search.html">
+      <div class="row">
+        <input type="text" name="q" id="q" class="mono" placeholder="search term" aria-label="query">
+        <button class="btn send" type="submit">Search</button>
+      </div>
+    </form>
+
+    <div id="results">
+<script>
+/* Reflected, unencoded — this is the vulnerability under test. */
+(function () {
+  var q = labParam('q');
+  if (q !== null) {
+    document.write('<p>You searched for: ' + q + '</p>');
+    document.write('<p style="color:#8fa6b5">No courses matched your query.</p>');
+  }
+})();
+</script>
+    </div>
+
+    <div id="flag" class="flagbox" style="display:none"></div>
+
+    <p class="note">A correct fix encodes the value for the context it lands in, instead of trusting it.</p>
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+<script>
+document.getElementById('q').value = labParam('q', '');
+if (xssFired) { reveal(); }
+</script>
+</body>
+</html>

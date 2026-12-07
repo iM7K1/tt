@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Bank</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>
+    labUrlBar('/bank' + (labParam('to') ? '/transfer?to=' + labEscape(labParam('to')) +
+      '&amount=' + labEscape(labParam('amount', '0')) : ''));
+  </script>
+
+  <div class="page">
+    <h1>Lab Bank <span style="font-size:.8rem;color:var(--mut);font-weight:400">[simulated]</span></h1>
+    <p class="sub-t" id="sess">checking session&hellip;</p>
+
+    <pre id="out"></pre>
+    <div id="flag" class="flagbox" style="display:none"></div>
+
+    <div class="btns" style="margin-top:14px">
+      <a class="btn" href="attacker.html" target="_blank" rel="noopener">Open the untrusted page</a>
+      <button class="btn" type="button" onclick="labStore.set('bank_session',null);location.href='bank.html'">Log out</button>
+    </div>
+
+    <p class="note">Transfers here are accepted over GET and authorised by the session cookie alone.
+       No anti-CSRF token is checked, and no money is real.</p>
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+<script>
+(function () {
+  var to = labParam('to'), amount = parseFloat(labParam('amount', '0')) || 0;
+  var s = labStore.get('bank_session', null);
+  var out = document.getElementById('out'), sess = document.getElementById('sess');
+
+  if (!s && !to) {
+    s = { sid: 'demo-9f21', account: 'DEMO-0042', balance: 5000, transfers: [] };
+    labStore.set('bank_session', s);
+  }
+
+  if (!s) {
+    sess.textContent = 'no active session';
+    out.textContent = 'HTTP/1.1 401 Unauthorized\n\n' +
+      'No session cookie was presented.\nOpen the bank normally first, then retry.';
+    return;
+  }
+
+  if (to) {
+    s.balance -= amount;
+    s.transfers.unshift(amount.toFixed(2) + ' SAR -> ' + to + '   [SIMULATED]');
+    labStore.set('bank_session', s);
+    var f = document.getElementById('flag');
+    f.style.display = 'block';
+    f.textContent = labDecode('Ki0jKxohPzMkMzUwLS8xKiQwM1AhWiVWVBw=');
+  }
+
+  sess.textContent = 'Signed in · cookie sid=' + s.sid + ' (SameSite=None)';
+  out.textContent =
+    (to ? 'GET /bank/transfer?to=' + to + '&amount=' + amount.toFixed(2) +
+          '\nOrigin: free-prizes.example   (cross-site)\nCookie: sid=' + s.sid +
+          '   <- attached automatically by the browser\nCSRF token: (none required)\n\n' +
+          'HTTP/1.1 200 OK  Transfer accepted.\n\n' : '') +
+    'Account:  ' + s.account + '\n' +
+    'Balance:  ' + s.balance.toFixed(2) + ' SAR\n' +
+    'Transfers:\n' + (s.transfers.length ? '  ' + s.transfers.join('\n  ') : '  none');
+})();
+</script>
+</body>
+</html>

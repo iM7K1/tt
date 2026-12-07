@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You have won a prize!</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>labUrlBar('free-prizes.example/claim');</script>
+
+  <div class="page warnpage">
+    <h1 style="color:var(--gold)">Congratulations!</h1>
+    <p class="sub-t">You are today's lucky visitor. Claim your gift before it expires.</p>
+
+    <p style="font-size:.95rem">This page is not related to your bank. It only contains a link.
+       If you are signed in somewhere else, your browser will attach that site's cookies
+       when the link is followed.</p>
+
+    <p style="margin:20px 0">
+      <a class="btn go" href="bank.html?to=attacker&amount=500">Claim your free gift &rarr;</a>
+    </p>
+
+    <pre>&lt;a href="http://lab-bank.local/bank/transfer?to=attacker&amp;amount=500"&gt;
+  Claim your free gift
+&lt;/a&gt;</pre>
+
+    <p class="note">An image tag, a hidden iframe or an auto-submitting form would do the same
+       thing without any click at all.</p>
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+</body>
+</html>

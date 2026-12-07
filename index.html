@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Security CTF — 10 Challenges</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="bar">
+    <h1>Web Security CTF &mdash; 10 Challenges</h1>
+    <p>Practice lab &middot; every challenge opens its own page &middot; 1.5 points each</p>
+    <div class="statrow">
+      <div><div class="stat" id="score">0.0</div><small>Score / 15</small></div>
+      <div><div class="stat" id="solvedN">0</div><small>Solved / 10</small></div>
+      <div class="spacer"></div>
+      <div style="text-align:right"><div class="stat" id="clock">70:00</div><small>Timer</small></div>
+      <button class="btn" type="button" id="tbtn">Start</button>
+      <button class="btn" type="button" id="rbtn">Reset progress</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    Educational practice lab &middot; every "server" here is simulated in your browser.<br>
+    Progress is stored locally in this browser only.
+  </footer>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ data */
+var CHALLENGES = [
+  { n: 1, title: 'View Source Code', cat: 'Web reconnaissance', dif: 'Easy',
+    hash: '96745b694a5b2475',
+    scenario: '<b>SCENARIO:</b> A training portal displays a normal welcome message, but a developer ' +
+      'left a confidential marker in the document. <b>MISSION:</b> Inspect <code>/source</code> without ' +
+      'relying on the visible page. Locate the complete FLAG{...} in the HTML and explain why hidden ' +
+      'source comments are not secure storage.',
+    links: [['Inspect portal', 'source.html', true]],
+    hints: ['Open the browser View Page Source command (Ctrl/Cmd&#8209;U) on that page, then search for an HTML comment.',
+            'Comments look like <code>&lt;!-- ... --&gt;</code>. The browser hides them from the rendering, not from the response body.'] },
+
+  { n: 2, title: 'Invoice IDOR', cat: 'Broken access control', dif: 'Intermediate',
+    hash: '4ae5dcce397c2c18',
+    scenario: '<b>SCENARIO:</b> Your demo account can retrieve invoice 1001. An invoice endpoint appears ' +
+      'to trust whichever numeric identifier the user submits. <b>MISSION:</b> Query your own invoice, then ' +
+      'test another invoice ID and retrieve the flag. State the server-side control that is missing.',
+    links: [['My invoice', 'invoice.html?id=1001', true]],
+    hints: ['Your invoice is 1001. Change the <code>id</code> in the address bar to the next number.',
+            'The API never verifies that the requested invoice belongs to your session. That ownership check is the missing control.'] },
+
+  { n: 3, title: 'Base64 Decoding', cat: 'Encoding vs encryption', dif: 'Easy',
+    hash: '9c74feb0d57f001c',
+    scenario: '<b>SCENARIO:</b> An incident responder receives a Base64-encoded note shown below. ' +
+      '<b>MISSION:</b> Decode the string, submit the flag, and explain why Base64 does not offer confidentiality.',
+    extra: '<p style="font-size:.84rem;color:var(--mut);margin:0 0 6px">Personal encoded evidence:</p>' +
+           '<pre style="margin:0 0 12px">RkxBR3tCQVNFNjRfREVDT0RFRF8zQzhGMTV9</pre>',
+    links: [['Open evidence page', 'note.html', true]],
+    hints: ['Base64 is reversible by anyone &mdash; there is no key. Any decoder, or <code>atob()</code> in the browser console, will do.',
+            'Trailing <code>=</code> characters are padding. Encoding exists for safe transport, not for secrecy.'] },
+
+  { n: 4, title: 'SQL Injection', cat: 'Injection &amp; databases', dif: 'Intermediate',
+    hash: '4737983d1cb11ce9',
+    scenario: '<b>SCENARIO:</b> A login uses SQL string concatenation instead of a parameterized query. ' +
+      'You do not know the admin password. <b>MISSION:</b> Test whether crafted input changes the meaning ' +
+      'of the WHERE clause. Capture the flag and describe why parameterized queries stop this.',
+    links: [['Open login', 'login.html', true]],
+    hints: ["Try the username <code>admin' --</code> followed by a space, and any password at all.",
+            "Your quote closes the string, and <code>--</code> turns the rest of the statement into a comment, password check included. Parameters keep data out of the statement's grammar."] },
+
+  { n: 5, title: 'Terminal Explorer', cat: 'Linux filesystem', dif: 'Easy',
+    hash: '8ed0b10e22b168b4',
+    scenario: '<b>SCENARIO:</b> An analyst has access to a restricted simulated terminal on a training ' +
+      'computer. A sensitive file is not listed normally. <b>MISSION:</b> Identify your working directory, ' +
+      'list all files (including dotfiles), and read the hidden evidence file.',
+    links: [['Open terminal', 'terminal.html', true]],
+    hints: ['Try <code>help</code>, <code>pwd</code>, <code>ls -la</code>, and <code>cat .secret</code>.',
+            'Plain <code>ls</code> omits anything whose name starts with a dot; <code>-a</code> includes them. A dot prefix is a display convention, not a permission.'] },
+
+  { n: 6, title: 'SSRF', cat: 'Server-side requests', dif: 'Intermediate',
+    hash: '751940ba7743679a',
+    scenario: '<b>SCENARIO:</b> A URL-preview tool makes HTTP requests from the application server. ' +
+      'An internal flag endpoint should not be reachable through arbitrary user input. <b>MISSION:</b> ' +
+      'Make the application fetch its own designated internal local resource. Identify why the requesting ' +
+      'server has greater access than the browser.',
+    links: [['Open fetcher', 'fetcher.html', true]],
+    hints: ['Which hostname always means "this machine"? Fetch its root first and read the service index it returns.',
+            'Use <code>http://127.0.0.1:8765/internal/flag</code> as the url parameter. The request starts on the server, already inside the trusted network boundary.'] },
+
+  { n: 7, title: 'Reflected XSS', cat: 'Client-side injection', dif: 'Intermediate',
+    hash: '23c06001e2487219',
+    scenario: '<b>SCENARIO:</b> A search tool displays user-entered terms directly in its page without ' +
+      'safe output encoding. <b>MISSION:</b> Demonstrate script execution using only a harmless ' +
+      '<code>alert(1)</code> in the lab. Recover the flag and name one effective defense.',
+    links: [['Open search', 'search.html', true]],
+    hints: ['Your input is written into the HTML, not into a text node. Supply a tag that runs code.',
+            '<code>&lt;script&gt;alert(1)&lt;/script&gt;</code> or <code>&lt;img src=x onerror=alert(1)&gt;</code>. Defense: encode output for its context, and add a strict Content-Security-Policy.'] },
+
+  { n: 8, title: 'Robots.txt Discovery', cat: 'Web enumeration', dif: 'Easy',
+    hash: 'eeb98295c83029bd',
+    scenario: '<b>SCENARIO:</b> A webmaster thought a robots exclusion rule could hide an old backup from ' +
+      'visitors. <b>MISSION:</b> Read robots.txt, find the path, and capture the flag from the exposed ' +
+      'backup. Explain why robots.txt is not an authorization feature.',
+    links: [['Inspect robots.txt', 'robots.txt', true]],
+    hints: ['Open robots.txt first, then request the path it tries to keep crawlers away from.',
+            'The Disallow line points at <code>archive/backup-2019/</code>. Open that directory from the same site. robots.txt is advisory and public &mdash; it advertises the very path you wanted hidden.'] },
+
+  { n: 9, title: 'CSRF', cat: 'Session security', dif: 'Intermediate',
+    hash: 'c93a9a9e67ffe7c2',
+    scenario: '<b>SCENARIO:</b> A mock bank permits account changes through a GET link. An untrusted page ' +
+      'can entice a logged-in user to activate it. <b>MISSION:</b> Start a demo session, open the second ' +
+      'page linked from the bank, follow the link, and observe the fake transfer and flag.',
+    links: [['Open demo bank', 'bank.html', true], ['Open simulated attacker page', 'attacker.html', true]],
+    hints: ['Open the demo bank first so a session exists, then open the untrusted page and click its link.',
+            'The bank accepts a state-changing GET and authorises on the cookie alone. Defenses: anti-CSRF tokens, SameSite cookies, and never changing state on GET.'] },
+
+  { n: 10, title: 'Student Record IDOR', cat: 'Privacy &amp; authorization', dif: 'Intermediate',
+    hash: 'd07ca6ad5d7246d3',
+    scenario: '<b>SCENARIO:</b> A student portal API returns student record 201. The identifier is ' +
+      'controlled by the browser query string. <b>MISSION:</b> Determine whether record 202 is exposed ' +
+      'and recover its flag. Contrast this IDOR with the invoice case.',
+    links: [['Open my record', 'student.html?id=201', true]],
+    hints: ['Edit the <code>id</code> in the address bar from 201 to 202.',
+            'Same root cause as the invoice: a direct object reference with no ownership check. Here the leak is personal data, so it is a privacy incident as well as an access-control bug.'] }
+];
+
+/* ----------------------------------------------------------------- state */
+var STATE = labStore.get('ctf_lab_v2', null) || { solved: {}, hints: {}, left: 70 * 60, running: false };
+function persist() { labStore.set('ctf_lab_v2', STATE); }
+
+/* ---------------------------------------------------------------- render */
+function cardHTML(c) {
+  var links = (c.links || []).map(function (l) {
+    return '<a class="btn' + (l === c.links[0] ? ' go' : '') + '" href="' + l[1] +
+           '" target="_blank" rel="noopener">' + l[0] + '</a>';
+  }).join('');
+  return '<div class="card" id="card' + c.n + '">' +
+      '<div class="chead"><span class="n">Challenge ' + (c.n < 10 ? '0' + c.n : c.n) +
+        '</span><span class="p">1.5 pts</span></div>' +
+      '<h2>' + c.title + '</h2>' +
+      '<div class="meta">' + c.cat + ' &middot; ' + c.dif + '</div>' +
+      '<div class="scn">' + c.scenario + '</div>' +
+      (c.extra || '') +
+      '<div class="btns">' + links +
+        '<button class="btn" type="button" data-hint="' + c.n + '">Show hint</button></div>' +
+      '<div id="hints' + c.n + '"></div>' +
+      '<div class="sub">' +
+        '<input type="text" class="mono" id="in' + c.n + '" placeholder="FLAG{...}" data-flag="' + c.n + '">' +
+        '<button class="btn send" type="button" data-submit="' + c.n + '" id="btn' + c.n + '">Submit</button>' +
+      '</div><div id="msg' + c.n + '"></div></div>';
+}
+document.getElementById('grid').innerHTML = CHALLENGES.map(cardHTML).join('');
+
+function drawHints(n) {
+  var c = CHALLENGES[n - 1], shown = Math.min(STATE.hints[n] || 0, c.hints.length);
+  document.getElementById('hints' + n).innerHTML = c.hints.slice(0, shown).map(function (h, i) {
+    return '<div class="hint"><strong>Hint ' + (i + 1) + ':</strong> ' + h + '</div>';
+  }).join('');
+}
+
+function drawScore() {
+  var count = 0;
+  CHALLENGES.forEach(function (c) {
+    if (!STATE.solved[c.n]) { return; }
+    count++;
+    document.getElementById('card' + c.n).classList.add('solved');
+    var b = document.getElementById('btn' + c.n);
+    if (b && b.tagName === 'BUTTON') {
+      var s = document.createElement('span');
+      s.className = 'badge'; s.id = b.id; s.innerHTML = 'Solved &#10003;';
+      b.parentNode.replaceChild(s, b);
+      document.getElementById('in' + c.n).readOnly = true;
+    }
+  });
+  document.getElementById('solvedN').textContent = count;
+  document.getElementById('score').textContent = (count * 1.5).toFixed(1);
+}
+
+/* ---------------------------------------------------------------- events */
+document.getElementById('grid').addEventListener('click', function (e) {
+  var t = e.target;
+  if (t.dataset && t.dataset.hint) {
+    var n = +t.dataset.hint;
+    STATE.hints[n] = Math.min((STATE.hints[n] || 0) + 1, CHALLENGES[n - 1].hints.length);
+    persist(); drawHints(n);
+  }
+  if (t.dataset && t.dataset.submit) { submit(+t.dataset.submit); }
+});
+document.getElementById('grid').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.flag) { submit(+e.target.dataset.flag); }
+});
+
+function submit(n) {
+  var val = document.getElementById('in' + n).value.trim(), msg = document.getElementById('msg' + n);
+  if (!val) { return; }
+  if (labHash(val.toUpperCase()) === CHALLENGES[n - 1].hash) {
+    STATE.solved[n] = true; persist(); drawScore();
+    msg.className = 'ok'; msg.textContent = 'Correct! +1.5 points.';
+  } else {
+    msg.className = 'bad'; msg.textContent = 'Not correct. Keep digging.';
+  }
+}
+
+document.getElementById('rbtn').addEventListener('click', function () {
+  if (!confirm('Clear all progress and reset the timer?')) { return; }
+  labStore.set('ctf_lab_v2', null);
+  labStore.set('bank_session', null);
+  location.reload();
+});
+
+/* ----------------------------------------------------------------- timer */
+function fmt(s) {
+  return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2);
+}
+var tbtn = document.getElementById('tbtn'), clock = document.getElementById('clock');
+tbtn.textContent = STATE.running ? 'Pause' : 'Start';
+clock.textContent = fmt(STATE.left);
+tbtn.addEventListener('click', function () {
+  STATE.running = !STATE.running; tbtn.textContent = STATE.running ? 'Pause' : 'Start'; persist();
+});
+setInterval(function () {
+  if (STATE.running && STATE.left > 0) { STATE.left--; persist(); }
+  clock.textContent = STATE.left > 0 ? fmt(STATE.left) : '00:00';
+}, 1000);
+
+/* ------------------------------------------------------------------ init */
+CHALLENGES.forEach(function (c) { if (STATE.hints[c.n]) { drawHints(c.n); } });
+drawScore();
+</script>
+</body>
+</html>

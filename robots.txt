@@ -1,0 +1,7 @@
+# lab.local - crawler directives
+User-agent: *
+Disallow: /archive/backup-2019/
+Disallow: /admin/
+Allow: /
+
+Sitemap: /sitemap.xml

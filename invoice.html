@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing API</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>labUrlBar('/api/invoice?id=' + labEscape(labParam('id', '1001')));</script>
+
+  <div class="page">
+    <h1>Billing API</h1>
+    <p class="sub-t">GET /api/invoice &middot; authenticated as <span class="mono">demo_user</span></p>
+
+    <form method="get" action="invoice.html">
+      <div class="row">
+        <input type="text" name="id" class="mono" value="" id="idf" aria-label="invoice id">
+        <button class="btn send" type="submit">Send request</button>
+      </div>
+    </form>
+
+    <pre id="out"></pre>
+    <p class="note">The identifier travels in the query string. Try changing it in the address bar.</p>
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+<script>
+(function () {
+  var id = labParam('id', '1001');
+  document.getElementById('idf').value = id;
+  var body;
+  if (id === '1001') {
+    body = { invoice_id: 1001, owner: 'demo_user', issued: '2026-03-02',
+             amount: '420.00 SAR', status: 'paid' };
+  } else if (id === '1002') {
+    body = { invoice_id: 1002, owner: 'finance_admin', issued: '2026-03-04',
+             amount: '18900.00 SAR', status: 'paid',
+             internal_note: labDecode('Ki0jKxorKC4wMyctOS8mM1YnXiBbXRw=') };
+  } else {
+    body = { error: 'invoice not found', id: id };
+  }
+  document.getElementById('out').textContent =
+    'HTTP/1.1 ' + (body.error ? '404 Not Found' : '200 OK') +
+    '\nContent-Type: application/json\n\n' + labJSON(body);
+})();
+</script>
+</body>
+</html>

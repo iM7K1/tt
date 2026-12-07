@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URL Preview Service</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>labUrlBar('/fetch?url=' + labEscape(labParam('url', '')));</script>
+
+  <div class="page">
+    <h1>URL Preview Service</h1>
+    <p class="sub-t">The application server performs the request on your behalf and returns the body.</p>
+
+    <form method="get" action="fetcher.html">
+      <div class="row">
+        <input type="text" name="url" id="u" class="mono" placeholder="https://example.com" aria-label="url">
+        <button class="btn send" type="submit">Fetch</button>
+      </div>
+    </form>
+
+    <pre id="out">// the response the server received appears here</pre>
+    <div id="flag" class="flagbox" style="display:none"></div>
+
+    <p class="note">This preview runs on the application server, not in your browser.
+       Anything the server can reach, this field can reach.</p>
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+<script>
+(function () {
+  var raw = labParam('url');
+  if (raw === null) { return; }
+  document.getElementById('u').value = raw;
+  var out = document.getElementById('out'), url = raw.trim(), low = url.toLowerCase(), body;
+
+  var loopback = /^(https?:\/\/)?(127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\]|::1)(:\d+)?(\/|$)/.test(low)
+                 || low.charAt(0) === '/';
+  var path = low.replace(/^(https?:\/\/)?[^/]*/, '') || '/';
+
+  if (url === '') {
+    body = 'HTTP/1.1 400 Bad Request\n\nError: the url parameter is empty.';
+  } else if (!loopback) {
+    body = 'HTTP/1.1 200 OK\nContent-Type: text/html\n\n' +
+           '<html><body><h1>Example page</h1>' +
+           '<p>Fetched from the public internet by the server. Nothing sensitive here.</p>' +
+           '</body></html>';
+  } else if (/^\/internal\/flag\/?$/.test(path)) {
+    body = 'HTTP/1.1 200 OK\nX-Internal-Only: true\nContent-Type: text/plain\n\n' +
+           labDecode('Ki0jKxouIyIjID4xPzMkM1MkWSJaWBw=');
+    var f = document.getElementById('flag');
+    f.style.display = 'block';
+    f.textContent = labDecode('Ki0jKxouIyIjID4xPzMkM1MkWSJaWBw=');
+  } else if (/^\/internal\/health\/?$/.test(path)) {
+    body = 'HTTP/1.1 200 OK\n\n{"status":"ok","uptime_s":41122}';
+  } else if (/^\/internal\/metrics\/?$/.test(path)) {
+    body = 'HTTP/1.1 200 OK\n\nrequests_total 88213\nerrors_total 7';
+  } else {
+    body = 'HTTP/1.1 200 OK\nContent-Type: text/plain\n\n' +
+           'Internal service index (loopback interface only)\n' +
+           '  /internal/health\n  /internal/metrics\n  /internal/flag     [restricted: localhost]';
+  }
+  out.textContent = body;
+})();
+</script>
+</body>
+</html>

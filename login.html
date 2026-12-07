@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Login</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>labUrlBar('/login');</script>
+
+  <div class="page">
+    <h1>Staff Login</h1>
+    <p class="sub-t">Legacy portal &middot; authentication by direct string concatenation</p>
+
+    <form method="get" action="login.html">
+      <div class="row"><input type="text" name="username" id="u" class="mono" placeholder="username" autocomplete="off"></div>
+      <div class="row">
+        <input type="password" name="password" id="p" class="mono" placeholder="password" autocomplete="off">
+        <button class="btn send" type="submit">Log in</button>
+      </div>
+    </form>
+
+    <pre id="out">// the query built on the server is echoed here for teaching purposes</pre>
+    <div id="flag" class="flagbox" style="display:none"></div>
+
+    <p class="note">The backend builds the statement as
+      <span class="mono">"... WHERE username='" + u + "' AND password='" + p + "'"</span>.</p>
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+<script>
+(function () {
+  var u = labParam('username'), p = labParam('password');
+  if (u === null) { return; }
+  document.getElementById('u').value = u;
+  document.getElementById('p').value = p || '';
+
+  var query = "SELECT id, role FROM users WHERE username='" + u + "' AND password='" + (p || '') + "'";
+  var commented = /^\s*admin'\s*(--|#)/i.test(u);
+  var tautology = /'\s*or\s*'?1'?\s*=\s*'?1/i.test(u) || /'\s*or\s*1\s*=\s*1/i.test(u);
+  var bypassed = commented || tautology;
+
+  var verdict;
+  if (bypassed) {
+    verdict = '-- the injected ' + (commented ? 'comment' : 'tautology') +
+              ' removed the password condition from the WHERE clause\n' +
+              '1 row returned: (1, "admin")\n\nLogin successful. Welcome, admin.';
+  } else if (u === 'demo' && p === 'demo') {
+    verdict = '1 row returned: (7, "demo")\n\nLogin successful. Welcome, demo.';
+  } else {
+    verdict = '0 rows returned.\n\nLogin failed: invalid credentials.';
+  }
+  document.getElementById('out').textContent = query + '\n\n' + verdict;
+
+  if (bypassed) {
+    var f = document.getElementById('flag');
+    f.style.display = 'block';
+    f.textContent = labDecode('Ki0jKxoxPS09IC4lJS89LjgyLTIxM1gmWCRQXhw=');
+  }
+})();
+</script>
+</body>
+</html>

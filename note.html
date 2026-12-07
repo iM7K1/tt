@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Evidence</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>labUrlBar('/incident/evidence');</script>
+
+  <div class="page">
+    <h1>Incident Evidence</h1>
+    <p class="sub-t">Case 2026-114 &middot; note recovered from a registration confirmation email</p>
+
+    <p>The note below was stored by the application as shown. The developer described it as
+       "encrypted before storage".</p>
+
+    <pre class="mono" id="blob">RkxBR3tCQVNFNjRfREVDT0RFRF8zQzhGMTV9</pre>
+
+    <div class="btns" style="margin-top:12px">
+      <button class="btn" type="button" id="copy">Copy to clipboard</button>
+    </div>
+
+    <p class="note">No key was used, and none is needed to read it. Decode it with any tool you like &mdash;
+       that is the point of the exercise.</p>
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+<script>
+document.getElementById('copy').addEventListener('click', function () {
+  var t = document.getElementById('blob').textContent.trim(), b = this;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(t).then(function () { b.textContent = 'Copied'; },
+                                          function () { b.textContent = 'Copy failed'; });
+  } else { b.textContent = 'Clipboard unavailable'; }
+});
+</script>
+</body>
+</html>

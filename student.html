@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Portal API</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/lab.js"></script>
+</head>
+<body>
+<div class="app">
+  <script>labUrlBar('/api/student?id=' + labEscape(labParam('id', '201')));</script>
+
+  <div class="page">
+    <h1>Student Portal API</h1>
+    <p class="sub-t">GET /api/student &middot; signed in as record <span class="mono">201</span></p>
+
+    <form method="get" action="student.html">
+      <div class="row">
+        <input type="text" name="id" class="mono" value="" id="idf" aria-label="student id">
+        <button class="btn send" type="submit">Send request</button>
+      </div>
+    </form>
+
+    <pre id="out"></pre>
+    <p class="note">Compare this with the billing API. Same flaw, but the exposed data is personal.</p>
+    <a class="back" href="index.html">&larr; Back to the lab</a>
+  </div>
+</div>
+<script>
+(function () {
+  var id = labParam('id', '201');
+  document.getElementById('idf').value = id;
+  var body;
+  if (id === '201') {
+    body = { id: 201, name: 'demo student', major: 'Computer Science', gpa: 3.4, advisor: 'A. Nasser' };
+  } else if (id === '202') {
+    body = { id: 202, name: 'other student', major: 'Cybersecurity', gpa: 3.9, advisor: 'M. Saleh',
+             private_note: labDecode('Ki0jKxoxKSItIiU9JSUtPj5SLVUkW1Mf') };
+  } else {
+    body = { error: 'record not found', id: id };
+  }
+  document.getElementById('out').textContent =
+    'HTTP/1.1 ' + (body.error ? '404 Not Found' : '200 OK') +
+    '\nContent-Type: application/json\n\n' + labJSON(body);
+})();
+</script>
+</body>
+</html>
